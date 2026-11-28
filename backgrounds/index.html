@@ -3,25 +3,114 @@
 <head>
   <meta property="og:image" content="https://neonlightning.netlify.app/backgrounds/display/77.png">
   <title>Image Gallery</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       background-color: black;
       transition: filter 0.3s ease-in-out;
       margin: 0;
+      font-family: 'Courier New', monospace;
     }
 
+    /* ── NAVBAR ─────────────────────────────────────────── */
+    .navbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #0a0a0a;
+      border-bottom: 2px solid purple;
+      position: sticky;
+      top: 0;
+      z-index: 20000;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: black;
+      color: purple;
+      border: 1px solid purple;
+      padding: 4px 12px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+      white-space: nowrap;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .nav-btn:hover {
+      background: purple;
+      color: white;
+      box-shadow: 0 0 8px rgba(160, 0, 160, 0.7);
+    }
+
+    .nav-btn.download-btn {
+      margin-left: auto;
+      border-color: #a000a0;
+      color: #c060c0;
+      position: relative;
+    }
+
+    .nav-btn.download-btn:hover {
+      background: #500050;
+      color: white;
+    }
+
+    .nav-separator {
+      color: #444;
+      font-size: 16px;
+      user-select: none;
+    }
+
+    .nav-page-links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* download progress overlay */
+    .dl-progress {
+      display: none;
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #111;
+      border: 1px solid purple;
+      color: #c060c0;
+      padding: 10px 16px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      z-index: 99999;
+      min-width: 200px;
+    }
+
+    .dl-progress-bar {
+      height: 3px;
+      background: purple;
+      margin-top: 6px;
+      transition: width 0.2s;
+    }
+
+    /* ── GALLERY ─────────────────────────────────────────── */
     .gallery {
-	  align-content: flex-start;
+      align-content: flex-start;
       position: relative;
       display: flex;
       border: 5px solid purple;
+      border-top: none;
       flex-wrap: wrap;
       justify-content: center;
-      height: calc(100vh - 10px);
+      height: calc(100vh - 10px - 42px); /* subtract navbar height */
       width: 100%;
       overflow: auto;
-      box-sizing: border-box;
-      z-index: 3; /* Set a higher z-index value than the overlay */
+      z-index: 3;
     }
 
     .gallery .overlay {
@@ -31,7 +120,7 @@
       left: 0;
       width: 100%;
       height: 100%;
-      z-index: 2; /* Set a lower z-index value for the overlay */
+      z-index: 2;
       background-repeat: repeat;
       background-position: center;
       background-size: cover;
@@ -46,8 +135,8 @@
       margin: 5px;
       cursor: pointer;
       border: 2px dotted rgb(58, 0, 58);
-      position: relative; /* Add position relative for proper layering */
-      z-index: 1; /* Set a higher z-index value than both the gallery and overlay */
+      position: relative;
+      z-index: 1;
     }
 
     .gallery img.fullsize {
@@ -66,9 +155,9 @@
       border: 4px dashed purple;
     }
 
-	.gallery img:not(.fullsize):hover {
-	  box-shadow: 0px 0px 8px rgba(255, 255, 255, 0.7);
-	}
+    .gallery img:not(.fullsize):hover {
+      box-shadow: 0px 0px 8px rgba(255, 255, 255, 0.7);
+    }
 
     .arrow {
       display: none;
@@ -84,109 +173,198 @@
       z-index: 10000;
     }
 
-    .arrow.left {
-      left: 70px;
-    }
+    .arrow.left  { left: 70px; }
+    .arrow.right { right: 70px; }
 
-    .arrow.right {
-      right: 70px;
-    }
+    .gallery .overlay.fade-in  { opacity: 1; }
+    .gallery .overlay.fade-out { opacity: 0; }
 
-    .gallery .overlay.fade-in {
-      opacity: 1;
-    }
-
-    .gallery .overlay.fade-out {
-      opacity: 0;
-    }
-
-    /* Custom Scrollbar Styles */
-    .gallery::-webkit-scrollbar {
-      width: 10px;
-    }
-
-    .gallery::-webkit-scrollbar-track {
-      background-color: #333333;
-    }
-
-    .gallery::-webkit-scrollbar-thumb {
-      background-color: purple;
-      border-radius: 5px;
-    }
-
-    .gallery::-webkit-scrollbar-thumb:hover {
-      background-color: #a050a0;
-    }
+    /* Scrollbar */
+    .gallery::-webkit-scrollbar { width: 10px; }
+    .gallery::-webkit-scrollbar-track { background-color: #333333; }
+    .gallery::-webkit-scrollbar-thumb { background-color: purple; border-radius: 5px; }
+    .gallery::-webkit-scrollbar-thumb:hover { background-color: #a050a0; }
   </style>
 </head>
 <body>
+
+  <!-- ── NAVBAR ── -->
+  <nav class="navbar">
+    <!-- Back button -->
+    <button class="nav-btn" onclick="window.location.href='../'">&#8592; Back</button>
+
+    <span class="nav-separator">|</span>
+
+    <!-- Page links — edit the array below to add your pages -->
+    <div class="nav-page-links" id="pageLinks"></div>
+
+    <!-- Download all button -->
+    <button class="nav-btn download-btn" id="downloadAllBtn" onclick="downloadAll()">&#8659; Download All</button>
+  </nav>
+
+  <!-- ── GALLERY ── -->
   <div class="gallery">
     <div class="overlay"></div>
   </div>
   <div class="arrow left">&lt;</div>
   <div class="arrow right">&gt;</div>
+
+  <!-- Download progress toast -->
+  <div class="dl-progress" id="dlProgress">
+    <span id="dlProgressText">Preparing download…</span>
+    <div class="dl-progress-bar" id="dlProgressBar" style="width:0%"></div>
+  </div>
+
   <script>
+    //=========================================================//
+    //  PAGE LINKS — add { label, url } objects to link to     //
+    //  other gallery pages in your site                       //
+    //=========================================================//
+    var pageLinks = [
+      { label: 'Backgrounds', url: './backgrounds/' },
+      // { label: 'Gallery 3', url: '../gallery3/' },
+    ];
+
+    // Render page links into the navbar
+    (function renderPageLinks() {
+      var container = document.getElementById('pageLinks');
+      pageLinks.forEach(function(page) {
+        var a = document.createElement('a');
+        a.className = 'nav-btn';
+        a.href = page.url;
+        a.textContent = page.label;
+        container.appendChild(a);
+      });
+    })();
+
+    //=========================================================//
+    //  DOWNLOAD ALL                                           //
+    //=========================================================//
+    async function downloadAll() {
+      var btn = document.getElementById('downloadAllBtn');
+      var progressEl = document.getElementById('dlProgress');
+      var progressText = document.getElementById('dlProgressText');
+      var progressBar = document.getElementById('dlProgressBar');
+
+      btn.disabled = true;
+      btn.textContent = '… working';
+      progressEl.style.display = 'block';
+
+      var zip = new JSZip();
+      var total = galleryImages.length;
+      var loaded = 0;
+      var failed = 0;
+
+      var fetches = galleryImages.map(async function(img) {
+        var src = img.src.replace(/\/display\//, '/art/'); // use full-size art path
+        try {
+          var resp = await fetch(src);
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          var blob = await resp.blob();
+          var filename = src.split('/').pop();
+          zip.file(filename, blob);
+        } catch(e) {
+          failed++;
+        }
+        loaded++;
+        var pct = Math.round((loaded / total) * 100);
+        progressText.textContent = 'Fetching images… ' + loaded + ' / ' + total;
+        progressBar.style.width = pct + '%';
+      });
+
+      await Promise.all(fetches);
+
+      progressText.textContent = 'Building zip…';
+      var zipBlob = await zip.generateAsync({ type: 'blob' }, function(meta) {
+        progressBar.style.width = meta.percent.toFixed(0) + '%';
+      });
+
+      // Trigger download
+      var url = URL.createObjectURL(zipBlob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'gallery-images.zip';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      progressText.textContent = 'Done!' + (failed ? ' (' + failed + ' failed)' : '');
+      progressBar.style.width = '100%';
+      setTimeout(function() {
+        progressEl.style.display = 'none';
+        btn.disabled = false;
+        btn.textContent = '⬇ Download All';
+      }, 2500);
+    }
+
+    //=========================================================//
+    //  GALLERY                                                //
+    //=========================================================//
+    var galleryImages = []; // populated by loadImages(), used by downloadAll()
+
     function loadImages() {
       var gallery = document.querySelector('.gallery');
       var images = [];
-      var currentIndex = -1;
       var currentImage = null;
       var currentPlaceholder = null;
       var overlay = document.querySelector('.gallery .overlay');
       var leftArrow = document.querySelector('.arrow.left');
       var rightArrow = document.querySelector('.arrow.right');
-	  //******************//
-	  // SET IMAGES HERE //
-	  //*****************//
-      for (var i = 1; i <= 182; i++) {
+
+      //******************//
+      // SET IMAGES HERE  //
+      //*****************//
+      for (var i = 1; i <= 0; i++) {
         var img = createImage('display/' + i + '.png');
         img.addEventListener('click', toggleFullsize);
         images.push(img);
         gallery.appendChild(img);
       }
+
       var additionalImages = [
+        // 'display/extra.png',
       ];
 
-      additionalImages.forEach(file => {
+      additionalImages.forEach(function(file) {
         var img = createImage(file);
         img.addEventListener('click', toggleFullsize);
         images.push(img);
         gallery.appendChild(img);
       });
 
-      function toggleFullsize(event) {
-    var img = event.target;
-    if (currentImage === img) {
-      unzoom();
-    } else {
-      if (currentImage) {
-        unzoom();
-      }
-      img.src = img.src.replace('display', 'art');
-      img.classList.add('fullsize');
-      currentImage = img;
-      currentPlaceholder = createPlaceholder();
-      currentImage.parentNode.insertBefore(currentPlaceholder, currentImage);
-      currentPlaceholder.style.display = 'block';
-      img.classList.add('selected');
-      updateArrows();
-      currentPlaceholder.addEventListener('click', unzoom);
-      img.addEventListener('load', function() {
-        var averageColor = getAverageColor(currentImage);
-        var lighterTint = calculateLighterTint(averageColor, 0.4);
-        var darkerTint = calculateDarkerTint(averageColor, 0.6);
-        currentImage.style.borderColor = lighterTint;
-        overlay.style.backgroundColor = darkerTint;
-        overlay.style.opacity = 0.9;
-      });
-      overlay.classList.add('fade-in', 'tinted-layer');
+      galleryImages = images; // expose for downloadAll()
 
-      if (isTallerThanWide()) {
-        img.style.transform = 'rotate(90deg)';
-        centerRotatedImage(img);
+      function toggleFullsize(event) {
+        var img = event.target;
+        if (currentImage === img) {
+          unzoom();
+        } else {
+          if (currentImage) { unzoom(); }
+          img.src = img.src.replace('display', 'art');
+          img.classList.add('fullsize');
+          currentImage = img;
+          currentPlaceholder = createPlaceholder();
+          currentImage.parentNode.insertBefore(currentPlaceholder, currentImage);
+          currentPlaceholder.style.display = 'block';
+          img.classList.add('selected');
+          updateArrows();
+          currentPlaceholder.addEventListener('click', unzoom);
+          img.addEventListener('load', function() {
+            var averageColor = getAverageColor(currentImage);
+            var lighterTint = calculateLighterTint(averageColor, 0.4);
+            var darkerTint = calculateDarkerTint(averageColor, 0.6);
+            currentImage.style.borderColor = lighterTint;
+            overlay.style.backgroundColor = darkerTint;
+            overlay.style.opacity = 0.9;
+          });
+          overlay.classList.add('fade-in', 'tinted-layer');
+          if (isTallerThanWide(img)) {
+            img.style.transform = 'rotate(90deg)';
+            centerRotatedImage(img);
+          }
+        }
       }
-    }
-  }
 
       function unzoom() {
         currentImage.src = currentImage.src.replace('art', 'display');
@@ -194,6 +372,9 @@
         currentPlaceholder.style.display = 'none';
         currentImage.classList.remove('selected');
         currentImage.style.borderColor = '';
+        currentImage.style.transform = '';
+        currentImage.style.left = '';
+        currentImage.style.top = '';
         currentImage = null;
         currentPlaceholder = null;
         leftArrow.style.display = 'none';
@@ -212,38 +393,26 @@
         }
       });
 
-      leftArrow.addEventListener('click', function() {
-        navigateImage('left');
-      });
-
-      rightArrow.addEventListener('click', function() {
-        navigateImage('right');
-      });
+      leftArrow.addEventListener('click', function()  { navigateImage('left'); });
+      rightArrow.addEventListener('click', function() { navigateImage('right'); });
 
       function navigateImage(direction) {
-        var currentIndex = images.indexOf(currentImage);
+        var idx = images.indexOf(currentImage);
         var newIndex;
-        if (!currentImage) {
-          if (direction === 'left') {
-            newIndex = images.length - 1;
-          } else if (direction === 'right') {
-            newIndex = 0;
-          }
+        if (idx === -1) {
+          newIndex = direction === 'left' ? images.length - 1 : 0;
         } else {
-          if (direction === 'left') {
-            newIndex = (currentIndex - 1 + images.length) % images.length;
-          } else if (direction === 'right') {
-            newIndex = (currentIndex + 1) % images.length;
-          }
+          newIndex = direction === 'left'
+            ? (idx - 1 + images.length) % images.length
+            : (idx + 1) % images.length;
         }
-        var newImage = images[newIndex];
-        toggleFullsize({ target: newImage });
+        toggleFullsize({ target: images[newIndex] });
       }
 
       function createPlaceholder() {
         var placeholder = document.createElement('img');
         placeholder.src = currentImage.src;
-        placeholder.style.width = '150px';
+        placeholder.style.width  = '150px';
         placeholder.style.height = '150px';
         placeholder.style.border = '2px dotted green';
         return placeholder;
@@ -255,55 +424,48 @@
         return img;
       }
 
+      function isTallerThanWide(img) {
+        return img.naturalHeight > img.naturalWidth;
+      }
+
       function getAverageColor(image) {
         var canvas = document.createElement('canvas');
         canvas.width = image.width;
         canvas.height = image.height;
         var ctx = canvas.getContext('2d');
         ctx.drawImage(image, 0, 0);
-        var imageData = ctx.getImageData(0, 0, image.width, image.height).data;
-        var r = 0,
-          g = 0,
-          b = 0;
-        for (var i = 0; i < imageData.length; i += 4) {
-          r += imageData[i];
-          g += imageData[i + 1];
-          b += imageData[i + 2];
+        var data = ctx.getImageData(0, 0, image.width, image.height).data;
+        var r = 0, g = 0, b = 0;
+        for (var i = 0; i < data.length; i += 4) {
+          r += data[i]; g += data[i+1]; b += data[i+2];
         }
-        var pixelCount = imageData.length / 4;
-        r = Math.floor(r / pixelCount);
-        g = Math.floor(g / pixelCount);
-        b = Math.floor(b / pixelCount);
-        return { r: r, g: g, b: b };
+        var px = data.length / 4;
+        return { r: Math.floor(r/px), g: Math.floor(g/px), b: Math.floor(b/px) };
       }
 
       function calculateLighterTint(color, factor) {
-        var r = Math.floor(color.r + (255 - color.r) * factor);
-        var g = Math.floor(color.g + (255 - color.g) * factor);
-        var b = Math.floor(color.b + (255 - color.b) * factor);
-        return 'rgb(' + r + ', ' + g + ', ' + b + ')';
+        return 'rgb(' +
+          Math.floor(color.r + (255 - color.r) * factor) + ',' +
+          Math.floor(color.g + (255 - color.g) * factor) + ',' +
+          Math.floor(color.b + (255 - color.b) * factor) + ')';
       }
 
       function calculateDarkerTint(color, factor) {
-        var r = Math.floor(color.r * factor);
-        var g = Math.floor(color.g * factor);
-        var b = Math.floor(color.b * factor);
-        return 'rgb(' + r + ', ' + g + ', ' + b + ')';
+        return 'rgb(' +
+          Math.floor(color.r * factor) + ',' +
+          Math.floor(color.g * factor) + ',' +
+          Math.floor(color.b * factor) + ')';
       }
 
       function updateArrows() {
-        var currentIndex = images.indexOf(currentImage);
-        leftArrow.style.display = 'block';
+        leftArrow.style.display  = 'block';
         rightArrow.style.display = 'block';
       }
+
       function centerRotatedImage(img) {
-    var imgWidth = img.offsetWidth;
-    var imgHeight = img.offsetHeight;
-    var imgLeft = (window.innerWidth - imgHeight) / 2 + 'px';
-    var imgTop = (window.innerHeight - imgWidth) / 2 + 'px';
-    img.style.left = imgLeft;
-    img.style.top = imgTop;
-  }
+        img.style.left = ((window.innerWidth  - img.offsetHeight) / 2) + 'px';
+        img.style.top  = ((window.innerHeight - img.offsetWidth)  / 2) + 'px';
+      }
     }
 
     loadImages();

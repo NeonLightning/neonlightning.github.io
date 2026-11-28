@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="repository.neonlightning" name="NeonLightning Kodi Repository" version="1.0.0" provider-name="NeonLightning">
+    <extension point="xbmc.addon.repository" name="NeonLightning Kodi Repository">
+        <dir>
+            <info compressed="false">https://neonlightning.github.io/repo/addons.xml</info>
+            <checksum>https://neonlightning.github.io/repo/addons.xml.md5</checksum>
+            <datadir zip="true">https://neonlightning.github.io/repo/</datadir>
+        </dir>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <summary>Repository for Terminal 80 Kodi skin</summary>
+        <description>Install and receive automatic updates for Terminal 80 skin.</description>
+        <platform>all</platform>
+    </extension>
+</addon>
