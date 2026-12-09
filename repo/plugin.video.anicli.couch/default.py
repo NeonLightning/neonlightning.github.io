@@ -84,11 +84,11 @@ def kodi_reset_progress(anime_id, title, mode, episode, unwatch=False):
                 if row:
                     file_id = row[0]
                     connection.execute("DELETE FROM bookmark WHERE idFile = ? AND type = 1", (file_id,))
-                    if unwatch:
-                        connection.execute(
-                            "UPDATE files SET playCount = 0, lastPlayed = NULL WHERE idFile = ?",
-                            (file_id,),
-                        )
+                    # Resetting resume progress also clears Kodi's cached watched state.
+                    connection.execute(
+                        "UPDATE files SET playCount = 0, lastPlayed = NULL WHERE idFile = ?",
+                        (file_id,),
+                    )
             connection.close()
             if row:
                 return "Kodi resume point cleared." if not unwatch else "Kodi resume point cleared and marked unwatched."
@@ -278,8 +278,24 @@ def series(anime_id, title):
 
 def episodes(anime_id, title, mode):
     numbers = backend("episodes", anime_id)
+    progress_by_episode = {}
+    anime_ids = simkl_anime_ids(anime_id)
+    if anime_ids:
+        try:
+            from resources.lib import simkl
+            if simkl.linked_account():
+                progress_by_episode = simkl.episode_progress_map(title, anime_ids)
+        except RuntimeError as exc:
+            xbmc.log("ani-cli Couch: could not load Simkl episode progress: " + str(exc), xbmc.LOGWARNING)
     for ep in numbers:
-        playable(f"Episode {ep}", simkl_context=(anime_id, title, ep, mode),
+        try:
+            progress = progress_by_episode.get(int(float(ep)))
+        except (TypeError, ValueError):
+            progress = None
+        label = f"Episode {ep}"
+        if progress is not None and 0 < progress < 100:
+            label += f" [Simkl {progress:.0f}%]"
+        playable(label, simkl_context=(anime_id, title, ep, mode),
                  action="play", anime_id=anime_id, title=title, mode=mode, ep=ep)
     xbmcplugin.setContent(HANDLE, "episodes")
     xbmcplugin.endOfDirectory(HANDLE)

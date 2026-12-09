@@ -301,30 +301,33 @@ def _same_anime(session, anime_ids, title):
     return bool(title and media.get("title", "").casefold() == title.casefold())
 
 
-def episode_progress(title, anime_ids, episode):
+def episode_progress_map(title, anime_ids):
     token = access_token()
     if not token:
-        return None
-    number = _episode_number(episode)
+        return {}
     status, result = _request(
         "GET", "/sync/playback/episodes", token=token, timeout=8,
         extra_params={"limit": "10000", "hide_watched": "false"},
     )
     if status >= 400:
         raise SimklError(f"Simkl could not load saved playback progress (HTTP {status}): {result}")
+    progress_by_episode = {}
     for session in _playback_rows(result):
-        if not isinstance(session, dict):
+        if not isinstance(session, dict) or not _same_anime(session, anime_ids, title):
             continue
         episode_info = session.get("episode") or {}
-        if int(episode_info.get("number") or 0) != number:
+        try:
+            number = _episode_number(episode_info.get("number"))
+            progress = float(session.get("progress", 0))
+        except (SimklError, TypeError, ValueError):
             continue
-        if _same_anime(session, anime_ids, title):
-            try:
-                progress = float(session.get("progress", 0))
-            except (TypeError, ValueError):
-                return None
-            return max(0.0, min(100.0, progress))
-    return None
+        progress_by_episode[number] = max(0.0, min(100.0, progress))
+    return progress_by_episode
+
+
+def episode_progress(title, anime_ids, episode):
+    number = _episode_number(episode)
+    return episode_progress_map(title, anime_ids).get(number)
 
 
 def reset_episode_progress(title, anime_ids, episode):
