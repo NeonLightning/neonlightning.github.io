@@ -1,15 +1,18 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<addon id="script.terminal80.wizard" name="Terminal 80 Build Wizard" version="1.0.0" provider-name="NeonLightning">
-    <requires>
-        <import addon="xbmc.python" version="3.0.0" />
-    </requires>
-    <extension point="xbmc.python.script" library="default.py" />
-    <extension point="xbmc.addon.metadata">
-        <summary lang="en_GB">Install the Terminal 80 build from inside Kodi.</summary>
-        <description lang="en_GB">Sets up the Terminal 80 skin, selected repositories and add-ons, Home menu, and shared preferences on Kodi 21 Omega.</description>
-        <platform>all</platform>
-        <website>https://neonlightning.github.io/kodibuild/</website>
-        <source>https://github.com/NeonLightning/kodibuild</source>
-        <assets><icon>icon.png</icon></assets>
-    </extension>
+<?xml version='1.0' encoding='utf-8'?>
+<addon id="script.terminal80.wizard" name="Terminal 80 Build Wizard" version="1.1.0" provider-name="NeonLightning">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0" />
+  </requires>
+  <extension point="xbmc.python.script" library="default.py" />
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Install the Terminal 80 build from inside Kodi.</summary>
+    <description lang="en_GB">Sets up the Terminal 80 skin, selected repositories and add-ons, Home menu, and shared preferences on Kodi 21 Omega.</description>
+    <platform>all</platform>
+    <news>Refreshes the current Terminal 80 Home menu and skin settings, adds current selected add-ons, and excludes account-specific settings.</news>
+    <website>https://neonlightning.github.io/kodibuild/</website>
+    <source>https://github.com/NeonLightning/kodibuild</source>
+    <assets>
+      <icon>icon.png</icon>
+    </assets>
+  </extension>
 </addon>

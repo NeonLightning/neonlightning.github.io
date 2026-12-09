@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="script.program.vacuumtube.launcher"
+       name="VacuumTube Launcher"
+       version="1.0.4"
+       provider-name="NeonLightning">
+  <source>https://github.com/NeonLightning/vacuumtube-launcher</source>
+  <website>https://github.com/NeonLightning/vacuumtube-launcher</website>
+  <requires>
+    <import addon="xbmc.python" version="3.0.0" />
+  </requires>
+  <extension point="xbmc.python.script" library="default.py">
+    <provides>executable</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Launch VacuumTube from Kodi</summary>
+    <description lang="en_GB">Opens VacuumTube full-screen in Kodi's current desktop session. Close VacuumTube to return to Kodi.</description>
+    <platform>linux</platform>
+    <license>MIT</license>
+    <news>Move VacuumTube to the monitor currently showing Kodi.</news>
+  </extension>
+</addon>
