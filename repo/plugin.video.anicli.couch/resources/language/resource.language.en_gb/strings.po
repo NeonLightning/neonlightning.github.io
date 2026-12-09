@@ -1,0 +1,117 @@
+# Kodi Media Center language file
+# Addon Name: ani-cli Couch
+# Addon id: plugin.video.anicli.couch
+# Addon Provider: NeonLightning
+msgid ""
+msgstr ""
+"Project-Id-Version: Kodi Addons\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: Kodi Translation Team\n"
+"Language-Team: English (https://kodi.weblate.cloud/languages/en_gb/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30000"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#30001"
+msgid "Simkl"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Playback preferences"
+msgstr ""
+
+msgctxt "#30003"
+msgid "Scrobbling"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Preferred stream quality"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Download available English subtitles"
+msgstr ""
+
+msgctxt "#30013"
+msgid "Save playback to ani-cli history"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Enable Simkl scrobbling and progress tracking"
+msgstr ""
+
+msgctxt "#30015"
+msgid "Progress required to mark an episode watched"
+msgstr ""
+
+msgctxt "#30016"
+msgid "Show Simkl scrobble notifications"
+msgstr ""
+
+msgctxt "#30017"
+msgid "Simkl API client ID override (optional)"
+msgstr ""
+
+msgctxt "#30018"
+msgid "Simkl API client ID"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Best available"
+msgstr ""
+
+msgctxt "#30023"
+msgid "1080p"
+msgstr ""
+
+msgctxt "#30024"
+msgid "720p"
+msgstr ""
+
+msgctxt "#30025"
+msgid "480p"
+msgstr ""
+
+msgctxt "#30026"
+msgid "Send playback progress every (minutes)"
+msgstr ""
+
+msgctxt "#30027"
+msgid "Report a backward seek larger than (minutes)"
+msgstr ""
+
+msgctxt "#30004"
+msgid "Simkl account"
+msgstr ""
+
+msgctxt "#30028"
+msgid "Connect or reauthorize Simkl account"
+msgstr ""
+
+msgctxt "#30029"
+msgid "Disconnect Simkl account"
+msgstr ""
+
+msgctxt "#30030"
+msgid "Approve the code shown by Kodi on Simkl to link your account."
+msgstr ""
+
+msgctxt "#30031"
+msgid "Revoke this add-on's Simkl authorization."
+msgstr ""
+
+msgctxt "#30032"
+msgid "Resume from saved Simkl progress"
+msgstr ""
+
+msgctxt "#30033"
+msgid "Add anime to Simkl Watching list when playback starts"
+msgstr ""
