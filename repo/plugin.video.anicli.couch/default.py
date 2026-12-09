@@ -48,25 +48,38 @@ def folder(label, **params):
     xbmcplugin.addDirectoryItem(HANDLE, url(**params), item, isFolder=True)
 
 
-OVERLAY_NONE = getattr(xbmcgui, "ICON_OVERLAY_NONE", 0)
 OVERLAY_WATCHED = getattr(xbmcgui, "ICON_OVERLAY_WATCHED", 5)
 OVERLAY_IN_PROGRESS = getattr(xbmcgui, "ICON_OVERLAY_IN_PROGRESS", 8)
 
 
-def playable(label, simkl_context=None, playcount=0, overlay=OVERLAY_NONE,
+def episode_path(anime_id, title, mode, episode, legacy=False):
+    params = {"action": "play", "anime_id": anime_id, "title": title,
+              "mode": mode, "ep": episode}
+    if not legacy:
+        params["state_version"] = "2"
+    return url(**params)
+
+
+def playable(label, simkl_context=None, playcount=0,
              resume=(0.0, 0.0), **params):
     item = xbmcgui.ListItem(label=label)
     item.setProperty("IsPlayable", "true")
     item.setProperty("OverrideInfotag", "true")
-    item.setInfo("video", {
-        "mediatype": "episode",
-        "playcount": int(playcount),
-        "overlay": int(overlay),
-    })
-    info = item.getVideoInfoTag()
-    info.setMediaType("episode")
-    info.setPlaycount(int(playcount))
-    info.setResumePoint(float(resume[0]), float(resume[1]))
+    playcount = int(playcount)
+    resume_time, resume_total = float(resume[0]), float(resume[1])
+
+    # Kodi's video window forces OverlayUnwatched onto video-tagged plugin
+    # items without a library match. Leave plain unwatched episodes untagged.
+    if playcount > 0 or resume_time > 0:
+        info = item.getVideoInfoTag()
+        info.setMediaType("episode")
+        if playcount > 0:
+            info.setPlaycount(playcount)
+        if resume_time > 0:
+            info.setResumePoint(resume_time, resume_total)
+            item.setInfo("video", {"overlay": OVERLAY_IN_PROGRESS})
+        elif playcount > 0:
+            item.setInfo("video", {"overlay": OVERLAY_WATCHED})
     item.setArt({"icon": "DefaultVideo.png"})
     if simkl_context:
         add_simkl_episode_menu(item, *simkl_context)
@@ -85,7 +98,10 @@ def simkl_anime_ids(anime_id):
 
 
 def kodi_reset_progress(anime_id, title, mode, episode, unwatch=False):
-    episode_url = url(action="play", anime_id=anime_id, title=title, mode=mode, ep=episode)
+    episode_urls = (
+        episode_path(anime_id, title, mode, episode),
+        episode_path(anime_id, title, mode, episode, legacy=True),
+    )
     database_dir = Path(xbmcvfs.translatePath("special://database/"))
     databases = sorted(database_dir.glob("MyVideos*.db"), reverse=True)
     if not databases:
@@ -94,16 +110,17 @@ def kodi_reset_progress(anime_id, title, mode, episode, unwatch=False):
         try:
             connection = sqlite3.connect(str(database), timeout=5)
             with connection:
-                row = connection.execute(
-                    "SELECT idFile FROM files WHERE strFilename = ?", (episode_url,)
-                ).fetchone()
-                if row:
-                    file_id = row[0]
+                placeholders = ",".join("?" for _ in episode_urls)
+                rows = connection.execute(
+                    "SELECT idFile FROM files WHERE strFilename IN (" + placeholders + ")",
+                    episode_urls,
+                ).fetchall()
+                for (file_id,) in rows:
                     connection.execute("DELETE FROM bookmark WHERE idFile = ? AND type = 1", (file_id,))
-                    # Delete Kodi's plugin-URL record so it drops both resume and watched state.
+                    # Drop legacy and current plugin-URL records and their Kodi state.
                     connection.execute("DELETE FROM files WHERE idFile = ?", (file_id,))
             connection.close()
-            if row:
+            if rows:
                 return "Kodi progress and watched marker cleared."
         except sqlite3.Error as exc:
             xbmc.log("ani-cli Couch: Kodi bookmark reset failed: " + str(exc), xbmc.LOGWARNING)
@@ -290,10 +307,11 @@ def series(anime_id, title):
 
 
 def kodi_episode_states(anime_id, title, mode, episodes):
-    urls = {
-        url(action="play", anime_id=anime_id, title=title, mode=mode, ep=ep): str(ep)
-        for ep in episodes
-    }
+    urls = {}
+    for ep in episodes:
+        urls[episode_path(anime_id, title, mode, ep)] = str(ep)
+        # Preserve progress recorded under the pre-overlay-fix plugin URLs.
+        urls[episode_path(anime_id, title, mode, ep, legacy=True)] = str(ep)
     states = {str(ep): (0, 0.0, 0.0) for ep in episodes}
     if not urls:
         return states
@@ -317,9 +335,13 @@ def kodi_episode_states(anime_id, title, mode, episodes):
             for filename, playcount, resume, duration in rows:
                 episode = urls.get(filename)
                 if episode is not None:
-                    states[episode] = (
+                    candidate = (
                         int(playcount or 0), float(resume or 0.0), float(duration or 0.0)
                     )
+                    current = states[episode]
+                    if (candidate[0] > current[0] or
+                            (candidate[0] == current[0] and candidate[1] > current[1])):
+                        states[episode] = candidate
         except sqlite3.Error as exc:
             xbmc.log("ani-cli Couch: local episode state lookup failed: " + str(exc), xbmc.LOGDEBUG)
     return states
@@ -345,12 +367,6 @@ def episodes(anime_id, title, mode):
             episode_number = None
             simkl_progress = None
         playcount, resume_time, resume_total = local_states.get(str(ep), (0, 0.0, 0.0))
-        if playcount > 0:
-            overlay = OVERLAY_WATCHED
-        elif resume_time > 0 or (simkl_progress is not None and 0 < simkl_progress < 100):
-            overlay = OVERLAY_IN_PROGRESS
-        else:
-            overlay = OVERLAY_NONE
         label = f"Episode {ep}"
         if simkl_progress is not None and 0 < simkl_progress < 100:
             label += f" [Simkl {simkl_progress:.0f}%]"
@@ -358,9 +374,9 @@ def episodes(anime_id, title, mode):
             label,
             simkl_context=(anime_id, title, ep, mode),
             playcount=playcount,
-            overlay=overlay,
             resume=(resume_time, resume_total),
             action="play", anime_id=anime_id, title=title, mode=mode, ep=ep,
+            state_version="2",
         )
     xbmcplugin.setContent(HANDLE, "episodes")
     # Episode state comes from Kodi and Simkl; never reuse a stale directory listing.
