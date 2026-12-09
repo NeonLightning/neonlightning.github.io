@@ -84,14 +84,11 @@ def kodi_reset_progress(anime_id, title, mode, episode, unwatch=False):
                 if row:
                     file_id = row[0]
                     connection.execute("DELETE FROM bookmark WHERE idFile = ? AND type = 1", (file_id,))
-                    # Resetting resume progress also clears Kodi's cached watched state.
-                    connection.execute(
-                        "UPDATE files SET playCount = 0, lastPlayed = NULL WHERE idFile = ?",
-                        (file_id,),
-                    )
+                    # Delete Kodi's plugin-URL record so it drops both resume and watched state.
+                    connection.execute("DELETE FROM files WHERE idFile = ?", (file_id,))
             connection.close()
             if row:
-                return "Kodi resume point cleared." if not unwatch else "Kodi resume point cleared and marked unwatched."
+                return "Kodi progress and watched marker cleared."
         except sqlite3.Error as exc:
             xbmc.log("ani-cli Couch: Kodi bookmark reset failed: " + str(exc), xbmc.LOGWARNING)
     return "No Kodi resume point was saved for this episode."

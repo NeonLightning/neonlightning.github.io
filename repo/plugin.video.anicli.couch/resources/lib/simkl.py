@@ -257,19 +257,31 @@ def mark_episode_watched(title, anime_ids, episode):
     return "Episode marked watched on Simkl."
 
 
+def _episode_remove_payload(title, anime_ids, episode):
+    ids = {str(key): str(value) for key, value in anime_ids.items() if value}
+    if not ids:
+        raise SimklError("ani-cli did not provide an AniList or MyAnimeList ID for this anime.")
+    return {"shows": [{
+        "title": title,
+        "ids": ids,
+        "seasons": [{"number": 1, "episodes": [{"number": _episode_number(episode)}]}],
+    }]}
+
+
 def unwatch_episode(title, anime_ids, episode):
     token = _manual_access_token()
     number = _episode_number(episode)
     xbmc.log(f"ani-cli Couch: Simkl unwatch request: {title} episode {number}", xbmc.LOGINFO)
-    payload = _episode_history_payload(title, anime_ids, number)
+    payload = _episode_remove_payload(title, anime_ids, number)
     status, result = _request("POST", "/sync/history/remove", payload, token=token)
     if status >= 400:
         raise SimklError(f"Simkl could not remove this episode from history (HTTP {status}): {result}")
+    xbmc.log("ani-cli Couch: Simkl episode history removal response: " + json.dumps(result, ensure_ascii=False)[:1000], xbmc.LOGINFO)
     deleted = result.get("deleted") or {}
     count = int(deleted.get("episodes", 0) or 0)
     not_found = result.get("not_found") or {}
-    if not_found.get("shows") or not_found.get("episodes"):
-        raise SimklError("Simkl could not match this episode. Its AniList/MyAnimeList ID may be missing.")
+    if not count and (not_found.get("shows") or not_found.get("episodes")):
+        raise SimklError(f"Simkl could not match this episode for removal: {result}")
     progress_result = reset_episode_progress(title, anime_ids, number)
     if count and progress_result.startswith("Saved "):
         return "Episode removed from Simkl watched history and its saved resume position was cleared."
