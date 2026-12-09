@@ -261,10 +261,9 @@ def _episode_remove_payload(title, anime_ids, episode):
     ids = {str(key): str(value) for key, value in anime_ids.items() if value}
     if not ids:
         raise SimklError("ani-cli did not provide an AniList or MyAnimeList ID for this anime.")
-    return {"shows": [{
-        "title": title,
+    return {"anime": [{
         "ids": ids,
-        "seasons": [{"number": 1, "episodes": [{"number": _episode_number(episode)}]}],
+        "episodes": [{"number": _episode_number(episode)}],
     }]}
 
 
@@ -275,21 +274,22 @@ def unwatch_episode(title, anime_ids, episode):
     payload = _episode_remove_payload(title, anime_ids, number)
     status, result = _request("POST", "/sync/history/remove", payload, token=token)
     if status >= 400:
-        raise SimklError(f"Simkl could not remove this episode from history (HTTP {status}): {result}")
+        xbmc.log("ani-cli Couch: Simkl episode history removal failed: " + json.dumps(result, ensure_ascii=False)[:1000], xbmc.LOGWARNING)
+        raise SimklError(f"Simkl could not remove this episode from watched history (HTTP {status}).")
     xbmc.log("ani-cli Couch: Simkl episode history removal response: " + json.dumps(result, ensure_ascii=False)[:1000], xbmc.LOGINFO)
     deleted = result.get("deleted") or {}
     count = int(deleted.get("episodes", 0) or 0)
     not_found = result.get("not_found") or {}
-    if not count and (not_found.get("shows") or not_found.get("episodes")):
-        raise SimklError(f"Simkl could not match this episode for removal: {result}")
     progress_result = reset_episode_progress(title, anime_ids, number)
     if count and progress_result.startswith("Saved "):
         return "Episode removed from Simkl watched history and its saved resume position was cleared."
     if count:
         return "Episode removed from Simkl watched history."
     if progress_result.startswith("Saved "):
-        return "No watched entry existed; its saved resume position was cleared."
-    return "This episode was not marked watched and had no saved progress."
+        return "No watched entry existed on Simkl; its saved playback progress was cleared."
+    if not_found.get("anime") or not_found.get("episodes"):
+        return "Simkl has no watched record for this episode."
+    return "This episode was already unwatched on Simkl and has no saved progress."
 
 
 def _playback_rows(result):

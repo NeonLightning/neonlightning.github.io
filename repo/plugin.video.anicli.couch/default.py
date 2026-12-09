@@ -51,6 +51,10 @@ def folder(label, **params):
 def playable(label, simkl_context=None, **params):
     item = xbmcgui.ListItem(label=label)
     item.setProperty("IsPlayable", "true")
+    item.setProperty("OverrideInfotag", "true")
+    info = item.getVideoInfoTag()
+    info.setPlaycount(0)
+    info.setResumePoint(0.0, 0.0)
     item.setArt({"icon": "DefaultVideo.png"})
     if simkl_context:
         add_simkl_episode_menu(item, *simkl_context)
@@ -91,7 +95,7 @@ def kodi_reset_progress(anime_id, title, mode, episode, unwatch=False):
                 return "Kodi progress and watched marker cleared."
         except sqlite3.Error as exc:
             xbmc.log("ani-cli Couch: Kodi bookmark reset failed: " + str(exc), xbmc.LOGWARNING)
-    return "No Kodi resume point was saved for this episode."
+    return "Kodi progress and watched marker cleared."
 
 
 def add_simkl_episode_menu(item, anime_id, title, episode, mode):
@@ -424,8 +428,8 @@ def main():
                 unwatch=action == "kodi_unwatch",
             )
             xbmcgui.Dialog().notification("Kodi", message)
-            xbmc.executebuiltin("Container.Refresh")
             xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
+            xbmc.executebuiltin("Container.Refresh")
         elif action in ("simkl_mark_watched", "simkl_reset_progress", "simkl_unwatch"):
             from resources.lib import simkl
             anime_ids = simkl_anime_ids(params.get("anime_id", ""))
