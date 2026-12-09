@@ -48,13 +48,25 @@ def folder(label, **params):
     xbmcplugin.addDirectoryItem(HANDLE, url(**params), item, isFolder=True)
 
 
-def playable(label, simkl_context=None, **params):
+OVERLAY_NONE = getattr(xbmcgui, "ICON_OVERLAY_NONE", 0)
+OVERLAY_WATCHED = getattr(xbmcgui, "ICON_OVERLAY_WATCHED", 5)
+OVERLAY_IN_PROGRESS = getattr(xbmcgui, "ICON_OVERLAY_IN_PROGRESS", 8)
+
+
+def playable(label, simkl_context=None, playcount=0, overlay=OVERLAY_NONE,
+             resume=(0.0, 0.0), **params):
     item = xbmcgui.ListItem(label=label)
     item.setProperty("IsPlayable", "true")
     item.setProperty("OverrideInfotag", "true")
+    item.setInfo("video", {
+        "mediatype": "episode",
+        "playcount": int(playcount),
+        "overlay": int(overlay),
+    })
     info = item.getVideoInfoTag()
-    info.setPlaycount(0)
-    info.setResumePoint(0.0, 0.0)
+    info.setMediaType("episode")
+    info.setPlaycount(int(playcount))
+    info.setResumePoint(float(resume[0]), float(resume[1]))
     item.setArt({"icon": "DefaultVideo.png"})
     if simkl_context:
         add_simkl_episode_menu(item, *simkl_context)
@@ -277,8 +289,45 @@ def series(anime_id, title):
     xbmcplugin.endOfDirectory(HANDLE)
 
 
+def kodi_episode_states(anime_id, title, mode, episodes):
+    urls = {
+        url(action="play", anime_id=anime_id, title=title, mode=mode, ep=ep): str(ep)
+        for ep in episodes
+    }
+    states = {str(ep): (0, 0.0, 0.0) for ep in episodes}
+    if not urls:
+        return states
+    database_dir = Path(xbmcvfs.translatePath("special://database/"))
+    placeholders = ",".join("?" for _ in urls)
+    query = (
+        "SELECT strFilename, playCount, "
+        "(SELECT timeInSeconds FROM bookmark WHERE bookmark.idFile=files.idFile "
+        "AND type=1 ORDER BY idBookmark DESC LIMIT 1), "
+        "(SELECT totalTimeInSeconds FROM bookmark WHERE bookmark.idFile=files.idFile "
+        "AND type=1 ORDER BY idBookmark DESC LIMIT 1) "
+        "FROM files WHERE strFilename IN (" + placeholders + ")"
+    )
+    for database in sorted(database_dir.glob("MyVideos*.db"), reverse=True):
+        try:
+            connection = sqlite3.connect("file:" + str(database) + "?mode=ro", uri=True, timeout=2)
+            try:
+                rows = connection.execute(query, tuple(urls)).fetchall()
+            finally:
+                connection.close()
+            for filename, playcount, resume, duration in rows:
+                episode = urls.get(filename)
+                if episode is not None:
+                    states[episode] = (
+                        int(playcount or 0), float(resume or 0.0), float(duration or 0.0)
+                    )
+        except sqlite3.Error as exc:
+            xbmc.log("ani-cli Couch: local episode state lookup failed: " + str(exc), xbmc.LOGDEBUG)
+    return states
+
+
 def episodes(anime_id, title, mode):
     numbers = backend("episodes", anime_id)
+    local_states = kodi_episode_states(anime_id, title, mode, numbers)
     progress_by_episode = {}
     anime_ids = simkl_anime_ids(anime_id)
     if anime_ids:
@@ -290,16 +339,32 @@ def episodes(anime_id, title, mode):
             xbmc.log("ani-cli Couch: could not load Simkl episode progress: " + str(exc), xbmc.LOGWARNING)
     for ep in numbers:
         try:
-            progress = progress_by_episode.get(int(float(ep)))
+            episode_number = int(float(ep))
+            simkl_progress = progress_by_episode.get(episode_number)
         except (TypeError, ValueError):
-            progress = None
+            episode_number = None
+            simkl_progress = None
+        playcount, resume_time, resume_total = local_states.get(str(ep), (0, 0.0, 0.0))
+        if playcount > 0:
+            overlay = OVERLAY_WATCHED
+        elif resume_time > 0 or (simkl_progress is not None and 0 < simkl_progress < 100):
+            overlay = OVERLAY_IN_PROGRESS
+        else:
+            overlay = OVERLAY_NONE
         label = f"Episode {ep}"
-        if progress is not None and 0 < progress < 100:
-            label += f" [Simkl {progress:.0f}%]"
-        playable(label, simkl_context=(anime_id, title, ep, mode),
-                 action="play", anime_id=anime_id, title=title, mode=mode, ep=ep)
+        if simkl_progress is not None and 0 < simkl_progress < 100:
+            label += f" [Simkl {simkl_progress:.0f}%]"
+        playable(
+            label,
+            simkl_context=(anime_id, title, ep, mode),
+            playcount=playcount,
+            overlay=overlay,
+            resume=(resume_time, resume_total),
+            action="play", anime_id=anime_id, title=title, mode=mode, ep=ep,
+        )
     xbmcplugin.setContent(HANDLE, "episodes")
-    xbmcplugin.endOfDirectory(HANDLE)
+    # Episode state comes from Kodi and Simkl; never reuse a stale directory listing.
+    xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
 
 
 def stream_headers(referer, origin):
