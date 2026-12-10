@@ -77,7 +77,7 @@
             <news>Move VacuumTube to the monitor currently showing Kodi.</news>
         </extension>
     </addon>
-    <addon id="script.terminal80.wizard" name="Terminal 80 Build Wizard" version="1.2.5" provider-name="NeonLightning">
+    <addon id="script.terminal80.wizard" name="Terminal 80 Build Wizard" version="1.2.6" provider-name="NeonLightning">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
         </requires>
@@ -86,7 +86,7 @@
             <summary lang="en_GB">Install the Terminal 80 build from inside Kodi.</summary>
             <description lang="en_GB">Sets up the Terminal 80 skin, selected repositories and add-ons, Home menu, and shared preferences on Kodi 21 Omega.</description>
             <platform>all</platform>
-            <news>Resets shared Terminal 80 settings before installing add-ons and uses the Kodi 21 Jellyfin repository feed.</news>
+            <news>Resets shared Terminal 80 settings before installing add-ons and uses the repository refreshes before installing or updating add-ons.</news>
             <website>https://neonlightning.github.io/kodibuild/</website>
             <source>https://github.com/NeonLightning/kodibuild</source>
             <assets>
