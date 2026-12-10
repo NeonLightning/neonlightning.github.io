@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addon id="script.terminal80.wizard" name="Terminal 80 Build Wizard" version="1.2.7" provider-name="NeonLightning">
+<addon id="script.terminal80.wizard" name="Terminal 80 Build Wizard" version="1.2.8" provider-name="NeonLightning">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
@@ -8,7 +8,7 @@
     <summary lang="en_GB">Install the Terminal 80 build from inside Kodi.</summary>
     <description lang="en_GB">Sets up the Terminal 80 skin, selected repositories and add-ons, Home menu, and shared preferences on Kodi 21 Omega.</description>
     <platform>all</platform>
-    <news>Resets shared Terminal 80 settings before installing add-ons and uses the refreshes catalogs only for add-ons that need installation or an update.</news>
+    <news>Resets shared Terminal 80 settings before installing add-ons and uses the validates repository catalogs for add-ons that are not installed yet.</news>
     <website>https://neonlightning.github.io/kodibuild/</website>
     <source>https://github.com/NeonLightning/kodibuild</source>
     <assets>
