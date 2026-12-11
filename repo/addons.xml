@@ -77,7 +77,7 @@
             <news>Move VacuumTube to the monitor currently showing Kodi.</news>
         </extension>
     </addon>
-    <addon id="script.terminal80.wizard" name="Terminal 80 Build Wizard" version="1.4.6" provider-name="NeonLightning">
+    <addon id="script.terminal80.wizard" name="Terminal 80 Build Wizard" version="1.4.7" provider-name="NeonLightning">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
         </requires>
@@ -87,7 +87,7 @@
             <summary lang="en_GB">Install the Terminal 80 build from inside Kodi.</summary>
             <description lang="en_GB">Creates a clean Kodi add-on profile, installs the selected Terminal 80 build, and applies sanitized host settings and the shared Home menu on Kodi 21 Omega.</description>
             <platform>all</platform>
-            <news>Checks required dependencies before wiping, preserves Kodi system modules, excludes stale host shortcut caches, and explains Jellyfin first-time sign-in. Enables all staged dependencies so skin shortcuts, Home menus, and Python modules load after restart. Installs through Kodi from the selected repositories without prompts; installs CocoScrapers and configures Umbrella to use script.module.cocoscrapers; applies host settings and Home menus automatically; installs the Terminal 80 PCjr startup splash; installs Live Terminal when its host toggle is enabled.</news>
+            <news>Shows an explicit wipe summary before installation. Checks required dependencies before wiping, preserves Kodi system modules, excludes stale host shortcut caches, and explains Jellyfin first-time sign-in. Enables all staged dependencies so skin shortcuts, Home menus, and Python modules load after restart. Installs through Kodi from the selected repositories without prompts; installs CocoScrapers and configures Umbrella to use script.module.cocoscrapers; applies host settings and Home menus automatically; installs the Terminal 80 PCjr startup splash; installs Live Terminal when its host toggle is enabled.</news>
             <website>https://neonlightning.github.io/kodibuild/</website>
             <source>https://github.com/NeonLightning/kodibuild</source>
             <assets>
